@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>神経衰弱 | 日本語・英単語マッチングゲーム</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a472a 0%, #0e2a1a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Noto Sans JP', 'Yu Gothic', sans-serif;
+            padding: 20px;
+            margin: 0;
+            position: relative;
+        }
+
+        /* 和風＆モダンなゲームカードコンテナ */
+        .game-container {
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(255, 248, 225, 0.92);
+            backdrop-filter: blur(3px);
+            border-radius: 68px;
+            padding: 20px 25px 35px 25px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 200, 0.6);
+            border: 1px solid #e9d6a7;
+            transition: all 0.2s;
+        }
+
+        /* タイトルエリア */
+        .title-area {
+            text-align: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            background: linear-gradient(135deg, #ffd966, #c49a2b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.3);
+            letter-spacing: 2px;
+            font-weight: 800;
+            margin: 0;
+            display: inline-block;
+            padding: 0 20px;
+        }
+
+        .sub {
+            font-size: 0.9rem;
+            color: #3c2a1f;
+            background: #fef0cf;
+            display: inline-block;
+            padding: 5px 18px;
+            border-radius: 40px;
+            margin-top: 8px;
+            font-weight: 500;
+            box-shadow: inset 0 0 2px #b38b40, 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 情報パネル */
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            background: #2e241fcc;
+            backdrop-filter: blur(8px);
+            padding: 12px 24px;
+            border-radius: 60px;
+            margin-bottom: 30px;
+            color: #faf0cf;
+            font-weight: bold;
+            gap: 15px;
+        }
+
+        .timer-box, .status-box, .play-btn-box {
+            background: #1a120bc9;
+            padding: 6px 18px;
+            border-radius: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.3rem;
+        }
+
+        .timer-box span:first-child, .status-box span:first-child {
+            font-size: 1rem;
+            letter-spacing: 2px;
+            background: #d4a373;
+            padding: 4px 12px;
+            border-radius: 2rem;
+            color: #2c1a0c;
+        }
+
+        #timerDisplay {
+            font-family: monospace;
+            font-size: 1.9rem;
+            font-weight: 800;
+            background: #00000066;
+            padding: 0 12px;
+            border-radius: 36px;
+            letter-spacing: 2px;
+        }
+
+        #gameStatus {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .restart-btn {
+            background: #f3b33d;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 6px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            color: #2a2418;
+            transition: 0.2s;
+            box-shadow: 0 4px 0 #8b5e2c;
+            font-family: inherit;
+        }
+
+        .restart-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #8b5e2c;
+        }
+
+        /* カードグリッド */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 18px;
+            justify-items: center;
+            align-items: center;
+            margin: 25px 0 20px;
+        }
+
+        /* カードスタイル 和風/豪華 */
+        .card {
+            background: radial-gradient(circle at 30% 20%, #fff6e8, #fff0dc);
+            width: 100%;
+            max-width: 180px;
+            aspect-ratio: 3 / 4;
+            border-radius: 20px;
+            box-shadow: 0 15px 20px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255,255,200,0.8);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1rem;
+            padding: 12px;
+            position: relative;
+            transform-style: preserve-3d;
+            border: 2px solid #e7c48b;
+        }
+
+        /* カード裏表: 表向きの時はコンテンツ表示、裏向きは模様 */
+        .card .front-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            word-break: break-word;
+            background: #fffbf0;
+            border-radius: 18px;
+            padding: 8px;
+        }
+
+        /* 裏向き(伏せ状態)の見た目 */
+        .card.face-down .front-content {
+            background: repeating-linear-gradient(45deg, #2f5a3a, #2f5a3a 10px, #1e3a24 10px, #1e3a24 20px);
+            color: #ffdd99;
+            font-size: 2rem;
+            font-weight: normal;
+            text-shadow: 2px 2px 0 #1a3a1a;
+            box-shadow: inset 0 0 0 3px #dba551;
+        }
+
+        .card.face-down .front-content span {
+            display: block;
+            font-size: 2.3rem;
+            opacity: 0.9;
+        }
+
+        /* マッチ済みカード: 消えた風 */
+        .card.matched {
+            visibility: hidden;
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: visibility 0.2s, opacity 0.2s;
+            box-shadow: none;
+        }
+
+        /* 選択中ハイライト */
+        .card.selected {
+            box-shadow: 0 0 0 4px #ffcc66, 0 0 0 8px rgba(255,200,100,0.5);
+            transform: scale(1.01);
+            transition: 0.07s linear;
+        }
+
+        /* プレビューモード (一時的に全て表向き) */
+        .preview-mode .card {
+            pointer-events: none;
+        }
+
+        /* レスポンシブ */
+        @media (max-width: 700px) {
+            .cards-grid {
+                gap: 10px;
+            }
+            .card {
+                font-size: 0.75rem;
+                padding: 6px;
+            }
+            .timer-box, .status-box {
+                font-size: 0.8rem;
+            }
+            h1 {
+                font-size: 2rem;
+            }
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 15px;
+            color: #4a3724;
+        }
+        button {
+            background: none;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="title-area">
+        <h1>🧠 神経衰弱 ⛩️ SHINKEISUIJYAKU</h1>
+        <div class="sub">📖 日本語 ⇄ English マッチング | 記憶力の挑戦</div>
+    </div>
+
+    <div class="info-panel">
+        <div class="timer-box">
+            <span>⏱️ CLEAR TIME</span>
+            <span id="timerDisplay">0.00 s</span>
+        </div>
+        <div class="status-box">
+            <span>🎴 状態</span>
+            <span id="gameStatus">✨ 準備完了</span>
+        </div>
+        <div class="play-btn-box">
+            <button id="startNewGameBtn" class="restart-btn">🎌 NEW GAME 🎌</button>
+        </div>
+    </div>
+
+    <!-- カードグリッド: 5x2 で10枚表示 -->
+    <div id="cardsGrid" class="cards-grid"></div>
+    <footer>⭐ ルール: 最初5秒間カードを記憶 → その後タップでペアマッチ！ ⭐</footer>
+</div>
+
+<script>
+    // ---------- 語彙リスト (元データ) ----------
+    const vocabularyPairs = [
+        { japanese: "置きます", english: "to place" },
+        { japanese: "作ります", english: "to make" },
+        { japanese: "交換します", english: "to exchange" },
+        { japanese: "払います", english: "to pay" },
+        { japanese: "吸います", english: "to smoke" },
+        { japanese: "書きます", english: "to write" },
+        { japanese: "食べます", english: "to eat" },
+        { japanese: "撮ります", english: "to take" },
+        { japanese: "願います", english: "to request" },
+        { japanese: "借ります", english: "to borrow" },
+        { japanese: "確認します", english: "to confirm" },
+        { japanese: "荷物", english: "luggage" },
+        { japanese: "現金", english: "cash" },
+        { japanese: "レストラン", english: "restaurant" },
+        { japanese: "タバコ", english: "cigarettes" },
+        { japanese: "写真", english: "photo" },
+        { japanese: "お手洗い", english: "restroom" },
+        { japanese: "電子辞書", english: "electronic dictionary" },
+        { japanese: "資料", english: "documents" },
+        { japanese: "座ります", english: "to sit" },
+        { japanese: "電気", english: "electricity" },
+        { japanese: "住所", english: "address" },
+        { japanese: "砂糖", english: "sugar" },
+        { japanese: "入れます", english: "to put in" },
+        { japanese: "貸します", english: "to lend" },
+        { japanese: "ボールペン", english: "ballpoint pen" },
+        { japanese: "カタログ", english: "catalog" },
+        { japanese: "鉛筆", english: "pencil" },
+        { japanese: "消します", english: "to switch off" },
+        { japanese: "エアコン", english: "air conditioner" }
+    ];
+
+    // 重複除去用 (同一語彙ペアが2回重複しないようにするが、もともとリストに"交換します"が2回あったので一意化)
+    const uniqueMap = new Map();
+    for (const pair of vocabularyPairs) {
+        if (!uniqueMap.has(pair.japanese)) {
+            uniqueMap.set(pair.japanese, pair.english);
+        }
+    }
+    const masterPairs = Array.from(uniqueMap.entries()).map(([jap, eng]) => ({ japanese: jap, english: eng }));
+    
+    // ゲーム状態変数
+    let currentCards = [];          // { id, type, text, pairId, matched, faceUp, element, cardId }
+    let selectedCardIndex = null;   // 一枚目選択中インデックス
+    let lockBoard = false;          // アニメ/遅延中はクリック防止
+    let gameActive = false;          // ゲーム進行中（マッチング可能状態）
+    let previewMode = false;         // プレビューモード中 (5秒間)
+    let previewTimeout = null;
+    let gameStartTime = null;        // ゲームがアクティブ(めくりプレイ開始)になった時刻
+    let timerInterval = null;
+    let matchCount = 0;
+    let totalPairs = 5;              // 毎ゲーム5ペア = 10枚
+    
+    // DOM要素
+    const gridContainer = document.getElementById('cardsGrid');
+    const timerDisplaySpan = document.getElementById('timerDisplay');
+    const gameStatusSpan = document.getElementById('gameStatus');
+    const startBtn = document.getElementById('startNewGameBtn');
+    
+    // 補助関数: ランダムに5ペアを選択 (ユニーク)
+    function selectRandomPairs() {
+        // masterPairs에서 5개 무작위 중복없이 추출
+        const shuffledAll = [...masterPairs];
+        for (let i = shuffledAll.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffledAll[i], shuffledAll[j]] = [shuffledAll[j], shuffledAll[i]];
+        }
+        return shuffledAll.slice(0, 5);
+    }
+    
+    // 選択된 페어로 카드 덱 구성 (일본어 5장 + 영어 5장, 셔플)
+    function buildCardArrayFromPairs(pairsArray) {
+        const cards = [];
+        let uniqueId = 0;
+        for (let idx = 0; idx < pairsArray.length; idx++) {
+            const pair = pairsArray[idx];
+            // 日本語カード追加
+            cards.push({
+                id: uniqueId++,
+                pairId: idx,
+                type: 'japanese',
+                text: pair.japanese,
+                matched: false,
+                faceUp: false,
+            });
+            // 英語カード追加
+            cards.push({
+                id: uniqueId++,
+                pairId: idx,
+                type: 'english',
+                text: pair.english,
+                matched: false,
+                faceUp: false,
+            });
+        }
+        // シャッフル (Fisher-Yates)
+        for (let i = cards.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+        return cards;
+    }
+    
+    // タイマー停止＆クリア
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+    
+    function startTimer() {
+        if (timerInterval) stopTimer();
+        if (!gameActive) return;
+        gameStartTime = performance.now();
+        timerInterval = setInterval(() => {
+            if (!gameActive || previewMode) return;  // プレビュー中やゲーム未活性はタイマー更新しない
+            if (gameStartTime) {
+                const elapsed = (performance.now() - gameStartTime) / 1000;
+                timerDisplaySpan.textContent = elapsed.toFixed(2) + " s";
+            }
+        }, 80);
+    }
+    
+    // 終了時タイマー表示固定
+    function freezeTimerDisplay() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+    
+    // 勝利処理
+    function checkGameComplete() {
+        if (matchCount === totalPairs && gameActive === true && !previewMode) {
+            // ゲームクリア
+            gameActive = false;
+            freezeTimerDisplay();
+            const finalTime = timerDisplaySpan.textContent;
+            gameStatusSpan.innerHTML = `🎉 コンプリート！ 🎉 ${finalTime}`;
+            lockBoard = true; // 操作ロック
+            if (previewTimeout) clearTimeout(previewTimeout);
+        } else {
+            // まだ継続
+            gameStatusSpan.innerHTML = `🎴 残りペア: ${totalPairs - matchCount}`;
+        }
+    }
+    
+    // すべてのカードを伏せる (faceUp=false) & UI更新
+    function flipAllCardsDown() {
+        for (let i = 0; i < currentCards.length; i++) {
+            if (!currentCards[i].matched) {
+                currentCards[i].faceUp = false;
+            }
+        }
+        renderCardsUI();
+    }
+    
+    // 全カード表向きに (プレビュー用)
+    function flipAllCardsUp() {
+        for (let i = 0; i < currentCards.length; i++) {
+            if (!currentCards[i].matched) {
+                currentCards[i].faceUp = true;
+            }
+        }
+        renderCardsUI();
+    }
+    
+    // カード２枚比較マッチング
+    function tryMatch(indexA, indexB) {
+        if (indexA === indexB) return false;
+        const cardA = currentCards[indexA];
+        const cardB = currentCards[indexB];
+        if (cardA.matched || cardB.matched) return false;
+        if (cardA.pairId === cardB.pairId) {
+            // マッチ成功
+            cardA.matched = true;
+            cardB.matched = true;
+            cardA.faceUp = true;
+            cardB.faceUp = true;
+            matchCount++;
+            renderCardsUI();
+            checkGameComplete();
+            return true;
+        }
+        return false;
+    }
+    
+    // ミスマッチ時の戻し
+    function mismatchReset(indexA, indexB) {
+        // ただし既にマッチしてる場合や無効化を防止
+        if (!currentCards[indexA] || !currentCards[indexB]) return;
+        if (currentCards[indexA].matched || currentCards[indexB].matched) return;
+        currentCards[indexA].faceUp = false;
+        currentCards[indexB].faceUp = false;
+        renderCardsUI();
+    }
+    
+    // カードクリックハンドラ (ゲームアクティブ＆ロックなし＆プレビューでない)
+    function onCardClick(clickedIdx) {
+        if (!gameActive || lockBoard || previewMode) return;
+        const clickedCard = currentCards[clickedIdx];
+        if (clickedCard.matched) return;
+        // すでに表向きのカードは選択不可 (同じカード2度押し防止)
+        if (clickedCard.faceUp && selectedCardIndex !== clickedIdx) return;
+        
+        // まだ一枚も選択されていない場合
+        if (selectedCardIndex === null) {
+            // カードを表にする
+            if (!clickedCard.faceUp) {
+                clickedCard.faceUp = true;
+                renderCardsUI();
+            }
+            selectedCardIndex = clickedIdx;
+            return;
+        }
+        
+        // すでに選択中のカードがある場合 -> 2枚目選択
+        const firstIdx = selectedCardIndex;
+        // 同じカードは無効
+        if (firstIdx === clickedIdx) return;
+        
+        const firstCard = currentCards[firstIdx];
+        const secondCard = currentCards[clickedIdx];
+        
+        // もしsecondが既に表でマッチ済みでないかどうか
+        if (secondCard.matched || secondCard.faceUp) return;
+        
+        // 2枚目を表にする
+        secondCard.faceUp = true;
+        renderCardsUI();
+        
+        // マッチング判定 && ロック
+        lockBoard = true;
+        const isMatch = tryMatch(firstIdx, clickedIdx);
+        
+        if (isMatch) {
+            // マッチ成功 → 選択解除、ロック解除
+            selectedCardIndex = null;
+            lockBoard = false;
+            // ゲームクリア判定は tryMatch内で済み
+        } else {
+            // ミスマッチ: 0.6秒後に戻す
+            setTimeout(() => {
+                // もしゲームがアクティブじゃなければ戻さない場合もあるが安全のためチェック
+                if (gameActive && !previewMode) {
+                    mismatchReset(firstIdx, clickedIdx);
+                }
+                selectedCardIndex = null;
+                lockBoard = false;
+                renderCardsUI();
+            }, 700);
+        }
+        // 選択解除（ミスマッチ時はリセット後にもう一度nullにするが競合防止）
+        if (isMatch) {
+            // 何もしない、既にselectedCardIndexはnull
+        } else {
+            // ミスマッチの場合は一時的に選択解除のフラグはタイマー後なので、ここではselectedCardIndex維持しない
+            selectedCardIndex = null;
+        }
+    }
+    
+    // UIレンダリング (カードDOM作成/更新)
+    function renderCardsUI() {
+        if (!gridContainer) return;
+        // カード数が前と変わっていないことを確認しつつ再描画 (簡易的に全生成)
+        gridContainer.innerHTML = '';
+        for (let i = 0; i < currentCards.length; i++) {
+            const card = currentCards[i];
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'card';
+            if (card.matched) {
+                cardDiv.classList.add('matched');
+            } else if (!card.faceUp) {
+                cardDiv.classList.add('face-down');
+            } else {
+                cardDiv.classList.remove('face-down');
+            }
+            if (selectedCardIndex === i && !card.matched && card.faceUp) {
+                cardDiv.classList.add('selected');
+            } else {
+                cardDiv.classList.remove('selected');
+            }
+            const innerDiv = document.createElement('div');
+            innerDiv.className = 'front-content';
+            if (card.matched) {
+                innerDiv.innerHTML = '<span>✨</span>';
+            } else if (!card.faceUp) {
+                innerDiv.innerHTML = '<span>🌸 ? 🌸</span>';
+            } else {
+                innerDiv.innerHTML = `<span style="font-weight:600;">${card.text}</span>`;
+            }
+            cardDiv.appendChild(innerDiv);
+            cardDiv.addEventListener('click', (function(idx) {
+                return function() { onCardClick(idx); };
+            })(i));
+            gridContainer.appendChild(cardDiv);
+        }
+    }
+    
+    // 新しいゲームを初期化: 新たに5ペア選択 → シャッフル → プレビュー5秒 → ゲーム開始
+    async function initNewGame() {
+        // 既存タイマークリア、ロック解除
+        if (previewTimeout) clearTimeout(previewTimeout);
+        stopTimer();
+        lockBoard = true;          // プレビュー中はクリック一切無効
+        gameActive = false;
+        previewMode = true;
+        selectedCardIndex = null;
+        matchCount = 0;
+        
+        // 新たにランダム5ペア取得
+        const selectedPairs = selectRandomPairs();
+        totalPairs = selectedPairs.length;  // =5
+        // カード配列作成
+        const newCards = buildCardArrayFromPairs(selectedPairs);
+        currentCards = newCards;
+        
+        // 全カード表向きにしてプレビュー表示
+        for (let i = 0; i < currentCards.length; i++) {
+            if (!currentCards[i].matched) currentCards[i].faceUp = true;
+        }
+        renderCardsUI();
+        gameStatusSpan.innerHTML = `🔍 記憶中... 5秒間カードを暗記してください 🔍`;
+        timerDisplaySpan.textContent = "0.00 s";
+        
+        // プレビュー用 5秒カウントダウン後、伏せる＋ゲーム開始
+        previewTimeout = setTimeout(() => {
+            // プレビュー終了: すべてのカードを裏向き (matchedカードはなし)
+            for (let i = 0; i < currentCards.length; i++) {
+                if (!currentCards[i].matched) {
+                    currentCards[i].faceUp = false;
+                }
+            }
+            renderCardsUI();
+            // ゲームアクティブ＆プレビューモード解除
+            previewMode = false;
+            gameActive = true;
+            lockBoard = false;
+            selectedCardIndex = null;
+            // タイマースタート!
+            startTimer();
+            gameStatusSpan.innerHTML = `🎴 残りペア: ${totalPairs} | カードをめくってマッチ！ 🎴`;
+        }, 5000);
+    }
+    
+    // リスタート(New Game) ボタン用 既存ゲーム中断し新規開始
+    function restartGame() {
+        if (previewTimeout) clearTimeout(previewTimeout);
+        if (timerInterval) clearInterval(timerInterval);
+        lockBoard = true;
+        gameActive = false;
+        previewMode = false;
+        initNewGame();
+    }
+    
+    // 初回自動起動
+    function firstGame() {
+        initNewGame();
+    }
+    
+    startBtn.addEventListener('click', () => {
+        restartGame();
+    });
+    
+    // 全ての準備
+    firstGame();
+</script>
+</body>
+</html>
